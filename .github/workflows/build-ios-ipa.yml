@@ -51,10 +51,12 @@ jobs:
             -derivedDataPath build \
             -skipPackagePluginValidation \
             -skipMacroValidation \
-            OTHER_SWIFT_FLAGS="-Xfrontend -solver-expression-time-threshold=1000" \
+            SWIFT_STRICT_CONCURRENCY=minimal \
+            OTHER_SWIFT_FLAGS="-Xfrontend -solver-expression-time-threshold=1000 -strict-concurrency=minimal" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
 
       - name: Package IPA
         working-directory: ios-native
