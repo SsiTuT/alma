@@ -1,0 +1,52 @@
+name: Build Alma iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios-native
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        working-directory: ios-native
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Alma.xcodeproj \
+            -scheme Alma
+
+      - name: Build Debug IPA (Unsigned)
+        working-directory: ios-native
+        run: |
+          xcodebuild build \
+            -project Alma.xcodeproj \
+            -scheme Alma \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        working-directory: ios-native
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Debug-iphoneos/Alma.app Payload/
+          zip -r Alma.ipa Payload
+
+      - name: Upload Alma IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Alma-Unsigned-IPA
+          path: ios-native/Alma.ipa
