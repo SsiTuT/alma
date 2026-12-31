@@ -24,6 +24,21 @@ jobs:
             -project Alma.xcodeproj \
             -scheme Alma
 
+      - name: Patch ThreadsView type-check timeout
+        working-directory: ios-native
+        run: |
+          python3 -c '
+          p = "Alma/Threads/ThreadsView.swift"
+          s = open(p, "r", encoding="utf-8").read()
+          old = ".task(id: \"\\(layout.rawValue)|\\(app.connectionGeneration)|\\(app.threadsLoaded)\")"
+          new = ".task(id: [layout.rawValue, \"\\(app.connectionGeneration)\", \"\\(app.threadsLoaded)\"].joined(separator: \"|\"))"
+          if old in s:
+              open(p, "w", encoding="utf-8").write(s.replace(old, new))
+              print("Patched successfully")
+          else:
+              print("Pattern not found")
+          '
+
       - name: Build Debug IPA (Unsigned)
         working-directory: ios-native
         run: |
@@ -36,10 +51,10 @@ jobs:
             -derivedDataPath build \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            OTHER_SWIFT_FLAGS="-Xfrontend -solver-expression-time-threshold=1000" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
-
 
       - name: Package IPA
         working-directory: ios-native
